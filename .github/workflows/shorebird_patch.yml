@@ -1,0 +1,23 @@
+name: Auto Shorebird Patch
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil Kode Terbaru dari GitHub
+        uses: actions/checkout@v4
+
+      - name: Pasang Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Kirim Update ke HP Pengguna
+        run: shorebird patch android --release-version=latest
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
