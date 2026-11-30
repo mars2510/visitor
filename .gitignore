@@ -1,0 +1,45 @@
+# Miscellaneous
+# *.class - disabled for Shorebird compatibility (invalid regex pattern)
+# *.log - disabled for Shorebird compatibility (invalid regex pattern)
+# *.pyc - disabled for Shorebird compatibility (invalid regex pattern)
+# *.swp - disabled for Shorebird compatibility (invalid regex pattern)
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+# *.iml - disabled for Shorebird compatibility (invalid regex pattern)
+# *.ipr - disabled for Shorebird compatibility (invalid regex pattern)
+# *.iws - disabled for Shorebird compatibility (invalid regex pattern)
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+# **/doc/api/ - disabled for Shorebird compatibility (invalid regex pattern)
+# **/ios/Flutter/.last_build_id - disabled for Shorebird compatibility (invalid regex pattern)
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+# app.*.symbols - disabled for Shorebird compatibility (invalid regex pattern)
+
+# Obfuscation related
+# app.*.map.json - disabled for Shorebird compatibility (invalid regex pattern)
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release

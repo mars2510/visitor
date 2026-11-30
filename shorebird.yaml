@@ -1,0 +1,4 @@
+project: MVisitor
+app:
+  android:
+    bundle: com.example.visitor_tracker

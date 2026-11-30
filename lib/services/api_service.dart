@@ -1,0 +1,167 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+class ApiService {
+  static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static String _baseUrl = _configuredBaseUrl.isNotEmpty
+      ? _configuredBaseUrl.replaceAll(RegExp(r'/+$'), '')
+      : 'https://smart-visitor-api-production.up.railway.app/api/v1';
+
+  static String get baseUrl => _baseUrl;
+
+  static void setBaseUrl(String url) {
+    _baseUrl = url.replaceAll(RegExp(r'/+$'), '');
+  }
+
+  static Future<Map<String, String>> _headers({
+    bool authenticated = true,
+  }) async {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    if (authenticated) {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    return headers;
+  }
+
+  static Map<String, dynamic> _decode(http.Response response) {
+    final decoded = json.decode(response.body);
+    if (decoded is Map<String, dynamic>) return decoded;
+    throw const FormatException('Format response API tidak valid');
+  }
+
+  static Future<Map<String, dynamic>> login({
+    required String username,
+    required String password,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/login'),
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: {'username': username, 'password': password},
+    );
+    if (response.statusCode != 200) {
+      final decoded = _decode(response);
+      return {
+        'status': 'error',
+        'message': decoded['detail'] ?? 'Username atau password salah',
+      };
+    }
+    return _decode(response);
+  }
+
+  static Future<Map<String, dynamic>> getCurrentUser(String token) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/auth/me'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+    );
+    if (response.statusCode != 200) {
+      final decoded = _decode(response);
+      throw http.ClientException(
+        (decoded['detail'] ?? 'Sesi login tidak valid').toString(),
+      );
+    }
+    return _decode(response);
+  }
+
+  static Future<bool> testConnection() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/mobile/pos'))
+          .timeout(const Duration(seconds: 5));
+      return response.statusCode == 200;
+    } catch (error) {
+      debugPrint('Koneksi API gagal: $error');
+      return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>> getVisitor(String barcode) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/mobile/scans'),
+      headers: await _headers(),
+      body: json.encode({'barcode': barcode}),
+    );
+    final decoded = _decode(response);
+    if (response.statusCode == 200) return decoded;
+    return {
+      'status': 'error',
+      'message': decoded['detail'] ?? 'Gagal memvalidasi barcode',
+    };
+  }
+
+  static Future<List<dynamic>> getTodayVisitors() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/mobile/visitors'),
+      headers: await _headers(),
+    );
+    final decoded = _decode(response);
+    if (response.statusCode == 200 && decoded['data'] is List) {
+      return decoded['data'] as List<dynamic>;
+    }
+    throw http.ClientException(
+      (decoded['detail'] ??
+              decoded['message'] ??
+              'Gagal memuat data pengunjung')
+          .toString(),
+    );
+  }
+
+  static Future<Map<String, dynamic>?> updateStatus({
+    required String barcode,
+    required String action,
+    int? destinationId,
+    String? posId,
+    String? completionReason,
+  }) async {
+    final body = <String, dynamic>{
+      'barcode': barcode,
+      'action': action,
+      if (destinationId != null) 'destination_id': destinationId,
+      if (posId != null) 'pos_id': posId,
+      if (completionReason != null) 'alasan_selesai': completionReason.trim(),
+    };
+    final response = await http.post(
+      Uri.parse('$baseUrl/mobile/status'),
+      headers: await _headers(),
+      body: json.encode(body),
+    );
+    final decoded = _decode(response);
+    if (response.statusCode == 200) return decoded;
+    return {
+      'status': 'error',
+      'message': decoded['detail'] ?? 'Server menolak aksi',
+    };
+  }
+
+  static Future<Map<String, String>?> getPosList() async {
+    final response = await http.get(Uri.parse('$baseUrl/mobile/pos'));
+    if (response.statusCode != 200) {
+      throw http.ClientException(
+        'Gagal memuat daftar pos (${response.statusCode})',
+      );
+    }
+    final decoded = _decode(response);
+    final positions = decoded['data'];
+    if (positions is! List) {
+      throw const FormatException('Format daftar pos tidak valid');
+    }
+    final posMap = <String, String>{};
+    for (final item in positions.whereType<Map>()) {
+      final id = item['id']?.toString();
+      final name = item['nama']?.toString();
+      if (id != null && name != null && name.isNotEmpty) {
+        posMap[id] = name;
+      }
+    }
+    return posMap;
+  }
+}
