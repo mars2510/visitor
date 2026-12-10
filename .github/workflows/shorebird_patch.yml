@@ -12,6 +12,12 @@ jobs:
       - name: Ambil Kode Terbaru dari GitHub
         uses: actions/checkout@v4
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Pasang Shorebird
         uses: shorebirdtech/setup-shorebird@v1
         with:
