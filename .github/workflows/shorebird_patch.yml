@@ -24,6 +24,6 @@ jobs:
           cache: true
 
       - name: Kirim Update ke HP Pengguna
-        run: shorebird patch android --release-version=latest
+        run: shorebird patch android --release-version=latest --allow-native-diffs
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
