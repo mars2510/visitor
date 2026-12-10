@@ -79,6 +79,7 @@ class _HomeContentState extends State<HomeContent> {
 
   Future<void> _openVisitorDetail(VisitorModel visitor) async {
     VisitorAnomaly? anomaly;
+    String? anomalyError;
     if (userRole == 'utama' && visitor.status == STATUS_MASUK) {
       try {
         final anomalyData = await ApiService.getVisitorAnomaly(visitor.barcode);
@@ -86,11 +87,7 @@ class _HomeContentState extends State<HomeContent> {
           anomaly = VisitorAnomaly.fromJson(anomalyData);
         }
       } catch (error) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memeriksa status anomali: $error')),
-        );
-        return;
+        anomalyError = 'Gagal memeriksa status anomali: $error';
       }
     }
 
@@ -103,6 +100,11 @@ class _HomeContentState extends State<HomeContent> {
       anomaly: anomaly,
       onSuccess: _refresh,
     );
+    if (anomalyError != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(anomalyError)));
+    }
   }
 
   @override

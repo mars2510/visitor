@@ -92,92 +92,110 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: primaryColor,
-      body: Center(
+      body: SafeArea(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Card(
-              margin: const EdgeInsets.all(32),
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'LOGIN POS',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: primaryColor,
-                      ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
                     ),
-                    const SizedBox(height: 30),
+                    child: Center(
+                      child: Card(
+                        margin: const EdgeInsets.all(32),
+                        child: Padding(
+                          padding: const EdgeInsets.all(28),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'LOGIN POS',
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                  color: primaryColor,
+                                ),
+                              ),
+                              const SizedBox(height: 30),
 
-                    TextField(
-                      controller: userCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Username',
-                        filled: true,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
+                              TextField(
+                                controller: userCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Username',
+                                  filled: true,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
 
-                    TextField(
-                      controller: passCtrl,
-                      obscureText: _obscureText,
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        filled: true,
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureText
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                            color: Colors.grey,
+                              TextField(
+                                controller: passCtrl,
+                                obscureText: _obscureText,
+                                decoration: InputDecoration(
+                                  labelText: 'Password',
+                                  filled: true,
+                                  suffixIcon: IconButton(
+                                    icon: Icon(
+                                      _obscureText
+                                          ? Icons.visibility_off
+                                          : Icons.visibility,
+                                      color: Colors.grey,
+                                    ),
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscureText = !_obscureText;
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+
+                              if (error.isNotEmpty)
+                                Text(
+                                  error,
+                                  style: const TextStyle(color: Colors.red),
+                                ),
+                              const SizedBox(height: 20),
+
+                              SizedBox(
+                                width: double.infinity,
+                                height: 50,
+                                child: ElevatedButton(
+                                  onPressed: loading ? null : _login,
+                                  child: loading
+                                      ? const CircularProgressIndicator(
+                                          color: Colors.white,
+                                        )
+                                      : const Text(
+                                          'LOGIN',
+                                          style: TextStyle(fontSize: 18),
+                                        ),
+                                ),
+                              ),
+                            ],
                           ),
-                          onPressed: () {
-                            setState(() {
-                              _obscureText = !_obscureText;
-                            });
-                          },
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-
-                    if (error.isNotEmpty)
-                      Text(error, style: const TextStyle(color: Colors.red)),
-                    const SizedBox(height: 20),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: loading ? null : _login,
-                        child: loading
-                            ? const CircularProgressIndicator(
-                                color: Colors.white,
-                              )
-                            : const Text(
-                                'LOGIN',
-                                style: TextStyle(fontSize: 18),
-                              ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
             FutureBuilder<PackageInfo>(
               future: _packageInfo,
               builder: (context, snapshot) {
-                final version = snapshot.data?.version;
+                final packageInfo = snapshot.data;
+                final version = packageInfo?.version;
+                final buildNumber = packageInfo?.buildNumber;
                 return Text(
                   snapshot.hasError
                       ? 'Versi aplikasi tidak tersedia'
                       : version == null
                       ? 'Memuat versi aplikasi...'
-                      : 'Versi aplikasi $version',
+                      : 'Versi aplikasi $version'
+                            '${buildNumber?.isNotEmpty == true ? '+$buildNumber' : ''}',
                   style: const TextStyle(fontSize: 12, color: Colors.white70),
                 );
               },

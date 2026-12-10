@@ -342,7 +342,32 @@ class _ScanScreenState extends State<ScanScreen> {
       }
 
       try {
-        final visitor = VisitorModel.fromJson(res['data']);
+        final visitorData = Map<String, dynamic>.from(res['data'] as Map);
+        var visitor = VisitorModel.fromJson(visitorData);
+        if (userRole == 'utama' &&
+            visitor.status == STATUS_MASUK &&
+            visitor.anomaly == null) {
+          try {
+            final anomalyData = await ApiService.getVisitorAnomaly(barcode);
+            if (anomalyData != null) {
+              visitorData['anomali'] = anomalyData;
+              visitor = VisitorModel.fromJson(visitorData);
+            }
+          } catch (error) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Gagal memeriksa status anomali: $error'),
+                ),
+              );
+            }
+          }
+        }
+        if (!mounted) {
+          processing = false;
+          return;
+        }
+
         final namaPosUser = getPosName(userPos);
         final matchingDestinations = visitor.destinations
             .where((item) => item.matchesPos(userPos, namaPosUser))
