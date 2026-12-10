@@ -32,6 +32,35 @@
 import 'dart:convert';
 import 'visit_destination.dart';
 
+class VisitorAnomaly {
+  const VisitorAnomaly({
+    required this.month,
+    required this.reason,
+    required this.reviewStatus,
+    required this.score,
+    required this.securityNote,
+    required this.securityBy,
+  });
+
+  final String month;
+  final String reason;
+  final String reviewStatus;
+  final double? score;
+  final String securityNote;
+  final String securityBy;
+
+  factory VisitorAnomaly.fromJson(Map<String, dynamic> json) {
+    return VisitorAnomaly(
+      month: json['bulan']?.toString() ?? '',
+      reason: json['alasan']?.toString() ?? '',
+      reviewStatus: json['status_teguran']?.toString() ?? '',
+      score: double.tryParse(json['skor']?.toString() ?? ''),
+      securityNote: json['catatan_security']?.toString() ?? '',
+      securityBy: json['security_by']?.toString() ?? '',
+    );
+  }
+}
+
 class VisitorModel {
   // ==========================================================================
   // FIELD UTAMA - Sesuai dengan kolom di tabel 'visitors'
@@ -62,6 +91,7 @@ class VisitorModel {
   final String? keterangan; // Keterangan tambahan / deskripsi
   final String? alasanSelesai; // Alasan Pos 1 mengakhiri kunjungan lebih awal
   final String? alamatPt; // Alamat perusahaan (untuk Supplier/Vendor)
+  final VisitorAnomaly? anomaly;
 
   // ==========================================================================
   // TUJUAN KUNJUNGAN
@@ -99,6 +129,7 @@ class VisitorModel {
     this.bagian,
     this.keperluan,
     this.alamatPt,
+    this.anomaly,
     List<VisitDestination> destinations = const [],
   }) : destinations = List.of(destinations);
 
@@ -239,6 +270,11 @@ class VisitorModel {
       bagian: json['bagian'],
       keperluan: json['keperluan'],
       alamatPt: json['alamat_pt'],
+      anomaly: json['anomali'] is Map
+          ? VisitorAnomaly.fromJson(
+              Map<String, dynamic>.from(json['anomali'] as Map),
+            )
+          : null,
       destinations: destinations,
     );
   }
@@ -267,6 +303,16 @@ class VisitorModel {
       'bagian': bagian,
       'keperluan': keperluan,
       'alamat_pt': alamatPt,
+      'anomali': anomaly == null
+          ? null
+          : {
+              'bulan': anomaly!.month,
+              'alasan': anomaly!.reason,
+              'status_teguran': anomaly!.reviewStatus,
+              'skor': anomaly!.score,
+              'catatan_security': anomaly!.securityNote,
+              'security_by': anomaly!.securityBy,
+            },
     };
   }
 

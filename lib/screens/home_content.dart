@@ -121,6 +121,34 @@ class _HomeContentState extends State<HomeContent> {
     }
   }
 
+  Future<void> _openVisitorDetail(VisitorModel visitor) async {
+    VisitorAnomaly? anomaly;
+    if (userRole == 'utama' && visitor.status == STATUS_MASUK) {
+      try {
+        final anomalyData = await ApiService.getVisitorAnomaly(visitor.barcode);
+        if (anomalyData != null) {
+          anomaly = VisitorAnomaly.fromJson(anomalyData);
+        }
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memeriksa status anomali: $error')),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
+    VisitorDetailDialog.show(
+      context,
+      visitor,
+      userRole,
+      userPos,
+      anomaly: anomaly,
+      onSuccess: _refresh,
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // BUILD UI
   // ---------------------------------------------------------------------------
@@ -155,13 +183,7 @@ class _HomeContentState extends State<HomeContent> {
                 itemBuilder: (c, i) => VisitorCardHome(
                   visitor: visitors[i],
                   // Tap card untuk buka detail dialog
-                  onTap: () => VisitorDetailDialog.show(
-                    context,
-                    visitors[i],
-                    userRole,
-                    userPos,
-                    onSuccess: _refresh,
-                  ),
+                  onTap: () => _openVisitorDetail(visitors[i]),
                 ),
               ),
       ),

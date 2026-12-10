@@ -122,6 +122,8 @@ const String STATUS_SELESAI = 'selesai'; // Sudah checkout (putih)
 //
 // ⚠️ CATATAN MIGRASI: Sesuaikan dengan endpoint Python nanti
 const String ACTION_CHECKIN_MAIN = 'checkin_main'; // Terima di pos utama
+const String ACTION_CHECKIN_ANOMALY_MAIN =
+    'checkin_anomaly_main'; // Terima pengunjung anomali dengan catatan
 const String ACTION_CHECKIN_DEST = 'checkin_dest'; // Terima di pos tujuan
 const String ACTION_TOLAK_MAIN = 'tolak_main'; // Tolak di pos utama
 const String ACTION_COMPLETE_DEST = 'complete_dest'; // Selesaikan tujuan aktif

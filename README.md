@@ -4,18 +4,17 @@ The Flutter app uses the FastAPI service and PostgreSQL database configured by
 the `web` project. It no longer calls the legacy PHP/MySQL endpoints in
 `visitor/server`.
 
-## Configure the API
+## API
 
-The default API URL is:
+The app uses the Railway API by default:
 
-- Flutter web: `http://127.0.0.1:8000/api/v1`
-- Android emulator: `http://10.0.2.2:8000/api/v1`
+`https://smart-visitor-api-production.up.railway.app/api/v1`
 
-For a physical phone or another deployment, set `API_BASE_URL` to the reachable
-FastAPI URL, including `/api/v1`. For example:
+To use a local FastAPI server for development, override `API_BASE_URL` with a
+reachable URL ending in `/api/v1`. For example:
 
 ```shell
-flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api/v1
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 ```
 
 ## Database and security accounts
@@ -40,3 +39,14 @@ legacy MySQL data is not imported automatically. Multiple visit destinations
 are processed in registration order, one at a time. The registration form
 offers destination POS only and does not allow selecting the configured main
 gate as a visit destination.
+
+## Review pengunjung anomali
+
+Saat pengunjung yang terdeteksi anomali pada bulan sebelumnya dipindai atau
+dibuka dari halaman pengunjung baru di Pos 1, aplikasi menampilkan alasan
+anomali. Jika security mengizinkan pengunjung masuk, security wajib mengisi
+catatan teguran/arahan. Catatan dan kunjungan tersebut menunggu persetujuan
+admin pada halaman **Deteksi Anomali**.
+
+Fitur ini memerlukan API Railway yang mendukung endpoint pemeriksaan anomali
+dan aksi `checkin_anomaly_main`.

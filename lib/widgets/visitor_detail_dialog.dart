@@ -14,8 +14,10 @@ class VisitorDetailDialog {
     String userPos, {
     required VoidCallback? onSuccess,
     bool fromDataPage = false,
+    VisitorAnomaly? anomaly,
   }) {
     final isMainPost = userRole == 'utama';
+    final visitorAnomaly = anomaly ?? visitor.anomaly;
     final posName = getPosName(userPos);
     final matchingDestinations = visitor.destinations
         .where((item) => item.matchesPos(userPos, posName))
@@ -54,12 +56,42 @@ class VisitorDetailDialog {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Data Pengunjung'),
+        title: Row(
+          children: [
+            const Expanded(child: Text('Data Pengunjung')),
+            if (isMainPost && visitorAnomaly != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.red,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  'ANOMALI',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+          ],
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (isMainPost && visitorAnomaly != null) ...[
+                buildInfoRow('Anomali bulan', visitorAnomaly.month),
+                buildInfoRow('Alasan anomali', visitorAnomaly.reason),
+                if (visitorAnomaly.reviewStatus == 'Menunggu persetujuan')
+                  buildInfoRow(
+                    'Review admin',
+                    'Catatan masuk sudah dikirim; menunggu persetujuan.',
+                  ),
+                const Divider(),
+              ],
               buildInfoRow('Status', visitor.status),
               buildVisitorNameInfo(visitor),
               buildInfoRow(
@@ -135,11 +167,14 @@ class VisitorDetailDialog {
               context: context,
               dialogContext: dialogContext,
               visitor: visitor,
+              anomaly: visitorAnomaly,
               action: ACTION_CHECKIN_MAIN,
               userPos: userPos,
               onSuccess: onSuccess,
-              label: 'Terima',
-              successMessage: 'Status menjadi Dalam Kunjungan',
+              label: visitorAnomaly == null ? 'Terima' : 'Setujui',
+              successMessage: visitorAnomaly == null
+                  ? 'Status menjadi Dalam Kunjungan'
+                  : 'Pengunjung diizinkan masuk; catatan menunggu approval admin',
             ),
           if (canCheckInMain)
             _actionButton(
@@ -212,11 +247,23 @@ class VisitorDetailDialog {
     required String successMessage,
     VisitDestination? destination,
     Color? color,
+    VisitorAnomaly? anomaly,
   }) {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(backgroundColor: color),
       onPressed: () async {
         String? completionReason;
+        String? anomalyNote;
+        var actionToSend = action;
+        if (action == ACTION_CHECKIN_MAIN && anomaly != null) {
+          anomalyNote = await promptAnomalyEntryNote(
+            dialogContext,
+            month: anomaly.month,
+            reason: anomaly.reason,
+          );
+          if (anomalyNote == null || !context.mounted) return;
+          actionToSend = ACTION_CHECKIN_ANOMALY_MAIN;
+        }
         if (action == ACTION_COMPLETE_MAIN) {
           completionReason = await promptCompletionReason(dialogContext);
           if (completionReason == null || !context.mounted) return;
@@ -230,10 +277,12 @@ class VisitorDetailDialog {
         try {
           final response = await ApiService.updateStatus(
             barcode: visitor.barcode,
-            action: action,
+            action: actionToSend,
             destinationId: destination?.id,
             posId: userPos,
             completionReason: completionReason,
+            anomalyMonth: anomalyNote == null ? null : anomaly?.month,
+            securityNote: anomalyNote,
           );
           if (!context.mounted) return;
           if (response?['status'] == 'success' ||

@@ -30,6 +30,85 @@ Future<String?> promptCompletionReason(BuildContext context) async {
   );
 }
 
+Future<String?> promptAnomalyEntryNote(
+  BuildContext context, {
+  required String month,
+  required String reason,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _AnomalyEntryDialog(month: month, reason: reason),
+  );
+}
+
+class _AnomalyEntryDialog extends StatefulWidget {
+  const _AnomalyEntryDialog({required this.month, required this.reason});
+
+  final String month;
+  final String reason;
+
+  @override
+  State<_AnomalyEntryDialog> createState() => _AnomalyEntryDialogState();
+}
+
+class _AnomalyEntryDialogState extends State<_AnomalyEntryDialog> {
+  final formKey = GlobalKey<FormState>();
+  final controller = TextEditingController();
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Pengunjung Anomali'),
+    content: SingleChildScrollView(
+      child: Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Anomali bulan ${widget.month}: ${widget.reason}'),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 3,
+              maxLength: 1000,
+              decoration: const InputDecoration(
+                labelText: 'Catatan teguran dan arahan security',
+                hintText: 'Jelaskan alasan pengunjung diizinkan masuk',
+                border: OutlineInputBorder(),
+                alignLabelWithHint: true,
+              ),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Catatan security wajib diisi'
+                  : null,
+            ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Tutup'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (formKey.currentState?.validate() ?? false) {
+            Navigator.pop(context, controller.text.trim());
+          }
+        },
+        child: const Text('Masuk'),
+      ),
+    ],
+  );
+}
+
 class _CompletionReasonDialog extends StatefulWidget {
   const _CompletionReasonDialog();
 

@@ -29,12 +29,46 @@ class ScanDetailDialog {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(isMainPost ? 'Data Pengunjung' : 'Validasi Pos Tujuan'),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                isMainPost ? 'Data Pengunjung' : 'Validasi Pos Tujuan',
+              ),
+            ),
+            if (isMainPost && visitor.anomaly != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.red,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  'ANOMALI',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+          ],
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (isMainPost && visitor.anomaly != null) ...[
+                buildInfoRow('Anomali bulan', visitor.anomaly!.month),
+                buildInfoRow('Alasan anomali', visitor.anomaly!.reason),
+                if (visitor.anomaly!.reviewStatus == 'Menunggu persetujuan')
+                  buildInfoRow(
+                    'Review admin',
+                    'Catatan masuk sudah dikirim; menunggu persetujuan.',
+                  ),
+                const Divider(),
+              ],
               buildInfoRow('Status', visitor.status),
               buildVisitorNameInfo(visitor),
               buildInfoRow(
@@ -85,7 +119,7 @@ class ScanDetailDialog {
           ),
           if (canCheckInMain)
             _actionButton(
-              label: 'Terima',
+              label: visitor.anomaly == null ? 'Terima' : 'Setujui',
               color: Colors.green,
               context: context,
               dialogContext: dialogContext,
@@ -171,6 +205,17 @@ class ScanDetailDialog {
       style: ElevatedButton.styleFrom(backgroundColor: color),
       onPressed: () async {
         String? completionReason;
+        String? anomalyNote;
+        var actionToSend = action;
+        if (action == ACTION_CHECKIN_MAIN && visitor.anomaly != null) {
+          anomalyNote = await promptAnomalyEntryNote(
+            dialogContext,
+            month: visitor.anomaly!.month,
+            reason: visitor.anomaly!.reason,
+          );
+          if (anomalyNote == null || !context.mounted) return;
+          actionToSend = ACTION_CHECKIN_ANOMALY_MAIN;
+        }
         if (action == ACTION_COMPLETE_MAIN) {
           completionReason = await promptCompletionReason(dialogContext);
           if (completionReason == null || !context.mounted) return;
@@ -182,10 +227,12 @@ class ScanDetailDialog {
         try {
           final response = await ApiService.updateStatus(
             barcode: visitor.barcode,
-            action: action,
+            action: actionToSend,
             destinationId: destination?.id,
             posId: userPos,
             completionReason: completionReason,
+            anomalyMonth: anomalyNote == null ? null : visitor.anomaly?.month,
+            securityNote: anomalyNote,
           );
           if (!context.mounted) return;
           if (response?['status'] == 'success' ||

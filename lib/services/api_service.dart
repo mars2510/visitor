@@ -6,14 +6,35 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
-  static String _baseUrl = _configuredBaseUrl.isNotEmpty
-      ? _configuredBaseUrl.replaceAll(RegExp(r'/+$'), '')
-      : 'https://smart-visitor-api-production.up.railway.app/api/v1';
+  static const _productionBaseUrl =
+      'https://smart-visitor-api-production.up.railway.app/api/v1';
+  static String _baseUrl = normalizeBaseUrl(
+    _configuredBaseUrl.isNotEmpty ? _configuredBaseUrl : _productionBaseUrl,
+  );
 
   static String get baseUrl => _baseUrl;
 
   static void setBaseUrl(String url) {
-    _baseUrl = url.replaceAll(RegExp(r'/+$'), '');
+    _baseUrl = normalizeBaseUrl(url);
+  }
+
+  static String normalizeBaseUrl(String url) {
+    final trimmed = url.trim().replaceAll(RegExp(r'/+$'), '');
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        !{'http', 'https'}.contains(uri.scheme) ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      throw const FormatException(
+        'URL harus berupa alamat HTTP/HTTPS yang valid.',
+      );
+    }
+
+    if (uri.path.isEmpty) return '$trimmed/api/v1';
+    if (uri.path.endsWith('/api/v1')) return trimmed;
+    throw const FormatException('URL harus diakhiri dengan /api/v1.');
   }
 
   static Future<Map<String, String>> _headers({
@@ -98,6 +119,23 @@ class ApiService {
     };
   }
 
+  static Future<Map<String, dynamic>?> getVisitorAnomaly(String barcode) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/mobile/anomalies/${Uri.encodeComponent(barcode)}'),
+      headers: await _headers(),
+    );
+    final decoded = _decode(response);
+    if (response.statusCode != 200) {
+      throw http.ClientException(
+        (decoded['detail'] ?? 'Gagal memeriksa status anomali').toString(),
+      );
+    }
+    final anomaly = decoded['data'];
+    if (anomaly == null) return null;
+    if (anomaly is Map<String, dynamic>) return anomaly;
+    throw const FormatException('Format status anomali tidak valid');
+  }
+
   static Future<List<dynamic>> getTodayVisitors() async {
     final response = await http.get(
       Uri.parse('$baseUrl/mobile/visitors'),
@@ -121,6 +159,8 @@ class ApiService {
     int? destinationId,
     String? posId,
     String? completionReason,
+    String? anomalyMonth,
+    String? securityNote,
   }) async {
     final body = <String, dynamic>{
       'barcode': barcode,
@@ -128,6 +168,8 @@ class ApiService {
       if (destinationId != null) 'destination_id': destinationId,
       if (posId != null) 'pos_id': posId,
       if (completionReason != null) 'alasan_selesai': completionReason.trim(),
+      if (anomalyMonth != null) 'anomaly_month': anomalyMonth,
+      if (securityNote != null) 'catatan_security': securityNote.trim(),
     };
     final response = await http.post(
       Uri.parse('$baseUrl/mobile/status'),
