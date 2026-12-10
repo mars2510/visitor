@@ -21,12 +21,21 @@ class VisitorAnomaly {
 
   factory VisitorAnomaly.fromJson(Map<String, dynamic> json) {
     return VisitorAnomaly(
-      month: json['bulan']?.toString() ?? '',
-      reason: json['alasan']?.toString() ?? '',
-      reviewStatus: json['status_teguran']?.toString() ?? '',
-      score: double.tryParse(json['skor']?.toString() ?? ''),
-      securityNote: json['catatan_security']?.toString() ?? '',
-      securityBy: json['security_by']?.toString() ?? '',
+      month:
+          (json['bulan'] ?? json['month'] ?? json['anomaly_month'])
+              ?.toString() ??
+          '',
+      reason:
+          (json['alasan'] ?? json['reason'] ?? json['anomaly_reason'])
+              ?.toString() ??
+          '',
+      reviewStatus:
+          (json['status_teguran'] ?? json['review_status'])?.toString() ?? '',
+      score: double.tryParse((json['skor'] ?? json['score'])?.toString() ?? ''),
+      securityNote:
+          (json['catatan_security'] ?? json['security_note'])?.toString() ?? '',
+      securityBy:
+          (json['security_by'] ?? json['security_by_name'])?.toString() ?? '',
     );
   }
 }
@@ -194,9 +203,11 @@ class VisitorModel {
       bagian: json['bagian'],
       keperluan: json['keperluan'],
       alamatPt: json['alamat_pt'],
-      anomaly: json['anomali'] is Map
+      anomaly: (json['anomali'] ?? json['anomaly']) is Map
           ? VisitorAnomaly.fromJson(
-              Map<String, dynamic>.from(json['anomali'] as Map),
+              Map<String, dynamic>.from(
+                (json['anomali'] ?? json['anomaly']) as Map,
+              ),
             )
           : null,
       destinations: destinations,

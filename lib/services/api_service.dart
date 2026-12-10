@@ -126,10 +126,51 @@ class ApiService {
         (decoded['detail'] ?? 'Gagal memeriksa status anomali').toString(),
       );
     }
-    final anomaly = decoded['data'];
-    if (anomaly == null) return null;
-    if (anomaly is Map<String, dynamic>) return anomaly;
-    throw const FormatException('Format status anomali tidak valid');
+    return parseVisitorAnomalyResponse(decoded);
+  }
+
+  static Map<String, dynamic>? parseVisitorAnomalyResponse(
+    Map<String, dynamic> response,
+  ) {
+    final anomaly =
+        response['data'] ?? response['anomali'] ?? response['anomaly'];
+    if (anomaly == null) {
+      const anomalyFields = [
+        'bulan',
+        'month',
+        'alasan',
+        'reason',
+        'anomaly_month',
+        'anomaly_reason',
+      ];
+      if (anomalyFields.any(response.containsKey) ||
+          response['is_anomaly'] == true ||
+          response['anomaly_detected'] == true) {
+        return response;
+      }
+      if (response.containsKey('data') ||
+          response.containsKey('anomali') ||
+          response.containsKey('anomaly') ||
+          response.containsKey('is_anomaly') ||
+          response.containsKey('anomaly_detected')) {
+        return null;
+      }
+      throw const FormatException('Format status anomali tidak valid');
+    }
+
+    if (anomaly is! Map) {
+      throw const FormatException('Format status anomali tidak valid');
+    }
+
+    final nestedAnomaly = anomaly['anomali'] ?? anomaly['anomaly'];
+    if (nestedAnomaly == null &&
+        (anomaly.containsKey('anomali') || anomaly.containsKey('anomaly'))) {
+      return null;
+    }
+    if (nestedAnomaly is Map) {
+      return Map<String, dynamic>.from(nestedAnomaly);
+    }
+    return Map<String, dynamic>.from(anomaly);
   }
 
   static Future<List<dynamic>> getTodayVisitors() async {

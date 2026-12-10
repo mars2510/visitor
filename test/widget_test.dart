@@ -20,14 +20,7 @@ void main() {
     expect(find.text('LOGIN POS'), findsOneWidget);
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is Text &&
-            widget.data?.toLowerCase().contains('versi aplikasi') == true,
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Versi aplikasi 1.0.0+1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

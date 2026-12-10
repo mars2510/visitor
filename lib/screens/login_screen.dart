@@ -7,6 +7,9 @@ import '../services/api_service.dart';
 import '../utils/constants.dart';
 import 'home_screen.dart';
 
+// Keep this value in sync with the version in pubspec.yaml.
+const _fallbackAppVersion = '1.0.0+1';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -187,15 +190,12 @@ class _LoginScreenState extends State<LoginScreen> {
               future: _packageInfo,
               builder: (context, snapshot) {
                 final packageInfo = snapshot.data;
-                final version = packageInfo?.version;
-                final buildNumber = packageInfo?.buildNumber;
+                final version = packageInfo == null
+                    ? _fallbackAppVersion
+                    : '${packageInfo.version}'
+                          '${packageInfo.buildNumber.isNotEmpty ? '+${packageInfo.buildNumber}' : ''}';
                 return Text(
-                  snapshot.hasError
-                      ? 'Versi aplikasi tidak tersedia'
-                      : version == null
-                      ? 'Memuat versi aplikasi...'
-                      : 'Versi aplikasi $version'
-                            '${buildNumber?.isNotEmpty == true ? '+$buildNumber' : ''}',
+                  'Versi aplikasi $version',
                   style: const TextStyle(fontSize: 12, color: Colors.white70),
                 );
               },
