@@ -1,28 +1,3 @@
-/// =============================================================================
-/// LOGIN_SCREEN.DART - Halaman Login untuk User
-/// =============================================================================
-///
-/// FUNGSI:
-/// - Menampilkan form login (username & password)
-/// - Memvalidasi kredensial ke API FastAPI web
-/// - Menyimpan data user ke SharedPreferences setelah login berhasil
-/// - Mengarahkan ke HomeScreen setelah login sukses
-///
-/// DATA YANG DISIMPAN DI SHAREDPREFERENCES:
-/// - user_pos: ID pos security dari akun PostgreSQL
-/// - user_role: Klasifikasi pos utama atau pos tujuan
-/// - isLoggedIn: Status login (true/false)
-///
-/// ENDPOINT API:
-/// - POST /api/v1/auth/login dan GET /api/v1/auth/me
-///
-/// [CATATAN UNTUK PYTHON]
-/// - Bagian http.post bisa diganti dengan requests.post()
-/// - SharedPreferences bisa diganti dengan local storage atau session
-///
-/// =============================================================================
-library;
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -32,24 +7,19 @@ import '../services/api_service.dart';
 import '../utils/constants.dart';
 import 'home_screen.dart';
 
-// =============================================================================
-// WIDGET UTAMA - LoginScreen
-// =============================================================================
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // ---------------------------------------------------------------------------
-  // CONTROLLER & STATE
-  // ---------------------------------------------------------------------------
-  final userCtrl = TextEditingController(); // Input username
-  final passCtrl = TextEditingController(); // Input password
-  String error = ''; // Pesan error untuk ditampilkan
-  bool loading = false; // Status loading saat proses login
-  bool _obscureText = true; // Sandi awal disembunyikan
+  final userCtrl = TextEditingController();
+  final passCtrl = TextEditingController();
+  String error = '';
+  bool loading = false;
+  bool _obscureText = true;
   late final Future<PackageInfo> _packageInfo;
 
   @override
@@ -58,14 +28,10 @@ class _LoginScreenState extends State<LoginScreen> {
     _packageInfo = PackageInfo.fromPlatform();
   }
 
-  // ---------------------------------------------------------------------------
-  // FUNGSI: Proses Login
-  // ---------------------------------------------------------------------------
   Future<void> _login() async {
     final username = userCtrl.text.trim();
     final password = passCtrl.text;
 
-    // Validasi input tidak kosong
     if (username.isEmpty || password.isEmpty) {
       setState(() => error = 'Isi username & password');
       return;
@@ -76,9 +42,6 @@ class _LoginScreenState extends State<LoginScreen> {
       error = '';
     });
 
-    // -------------------------------------------------------------------------
-    // Login ke API web dan ambil penugasan pos dari profil akun.
-    // -------------------------------------------------------------------------
     try {
       final tokenResponse = await ApiService.login(
         username: username,
@@ -125,13 +88,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // BUILD UI - Tampilan Form Login
-  // ---------------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Background menggunakan primaryColor dari constants.dart
       backgroundColor: primaryColor,
       body: Center(
         child: Column(
@@ -144,7 +103,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Judul halaman
                     const Text(
                       'LOGIN POS',
                       style: TextStyle(
@@ -155,7 +113,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 30),
 
-                    // Input Username
                     TextField(
                       controller: userCtrl,
                       decoration: const InputDecoration(
@@ -165,7 +122,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // Input Password (obscured)
                     TextField(
                       controller: passCtrl,
                       obscureText: _obscureText,
@@ -189,12 +145,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Tampilkan pesan error jika ada
                     if (error.isNotEmpty)
                       Text(error, style: const TextStyle(color: Colors.red)),
                     const SizedBox(height: 20),
 
-                    // Tombol Login
                     SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -232,5 +186,12 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    userCtrl.dispose();
+    passCtrl.dispose();
+    super.dispose();
   }
 }

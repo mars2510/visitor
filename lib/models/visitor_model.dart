@@ -1,35 +1,5 @@
-// ============================================================================
-// FILE: visitor_model.dart
-// FUNGSI: Model data pengunjung - digunakan di seluruh aplikasi
-// ============================================================================
-//
-// ⚠️ CATATAN MIGRASI KE POSTGRESQL + PYTHON:
-// - Struktur JSON harus sama dengan response API Python
-// - Nama field (snake_case) harus match dengan kolom database PostgreSQL
-// - Jika ada perubahan struktur tabel, update fromJson() dan toJson()
-//
-// STRUKTUR TABEL 'visitors' DI DATABASE:
-// - id                : INT PRIMARY KEY
-// - nama              : VARCHAR
-// - nama_lainnya      : VARCHAR (nullable)
-// - status_kunjungan  : VARCHAR (Tamu Umum, Supplier, dll)
-// - status            : VARCHAR (masuk, dalam kunjungan, dll)
-// - barcode           : VARCHAR UNIQUE
-// - waktu_masuk       : TIMESTAMP
-// - waktu_keluar      : TIMESTAMP (nullable)
-// - jenis_kendaraan   : VARCHAR (nullable)
-// - nomor_kendaraan   : VARCHAR (nullable)
-// - keterangan        : TEXT (nullable)
-// - tujuan            : JSON/TEXT
-// - jumlah_pengunjung : INT
-// - bertemu           : VARCHAR (nullable)
-// - bagian            : VARCHAR (nullable)
-// - keperluan         : TEXT (nullable)
-// - alamat_pt         : VARCHAR (nullable)
-// - destinations      : Tujuan terstruktur dengan progres independen per tujuan
-// ============================================================================
-
 import 'dart:convert';
+
 import 'visit_destination.dart';
 
 class VisitorAnomaly {
@@ -62,54 +32,27 @@ class VisitorAnomaly {
 }
 
 class VisitorModel {
-  // ==========================================================================
-  // FIELD UTAMA - Sesuai dengan kolom di tabel 'visitors'
-  // ==========================================================================
-  final int id; // ID unik pengunjung
-  final String nama; // Nama lengkap
-  final String? namaLainnya; // Nama panggilan (opsional)
-  final String
-  statusKunjungan; // Jenis: Tamu Umum, Supplier, Kontraktor, Lainnya
-  final String status; // Status proses: masuk, dalam kunjungan, dll
-  final String barcode; // Kode QR unik
-
-  // ==========================================================================
-  // WAKTU
-  // ==========================================================================
-  final DateTime waktuMasuk; // Waktu pendaftaran
-  final DateTime? waktuKeluar; // Waktu checkout (null jika belum keluar)
-
-  // ==========================================================================
-  // DATA KENDARAAN
-  // ==========================================================================
-  final String? jenisKendaraan; // Motor, Mobil, Truck, dll
-  final String? nomorKendaraan; // Plat nomor
-
-  // ==========================================================================
-  // KETERANGAN & ALAMAT
-  // ==========================================================================
-  final String? keterangan; // Keterangan tambahan / deskripsi
-  final String? alasanSelesai; // Alasan Pos 1 mengakhiri kunjungan lebih awal
-  final String? alamatPt; // Alamat perusahaan (untuk Supplier/Vendor)
+  final int id;
+  final String nama;
+  final String? namaLainnya;
+  final String statusKunjungan;
+  final String status;
+  final String barcode;
+  final DateTime waktuMasuk;
+  final DateTime? waktuKeluar;
+  final String? jenisKendaraan;
+  final String? nomorKendaraan;
+  final String? keterangan;
+  final String? alasanSelesai;
+  final String? alamatPt;
   final VisitorAnomaly? anomaly;
-
-  // ==========================================================================
-  // TUJUAN KUNJUNGAN
-  // ==========================================================================
-  final List<dynamic> tujuan; // List tujuan (bisa lebih dari 1)
-  final int? jumlahPengunjung; // Jumlah orang (untuk rombongan)
-  final String? bertemu; // Nama orang yang ditemui
-  final String? bagian; // Bagian/divisi yang dituju
-  final String? keperluan; // Keperluan kunjungan
-
-  // ==========================================================================
-  // DATA TAMBAHAN (dari tabel visitor_tujuan_detail)
-  // ==========================================================================
+  final List<dynamic> tujuan;
+  final int? jumlahPengunjung;
+  final String? bertemu;
+  final String? bagian;
+  final String? keperluan;
   final List<VisitDestination> destinations;
 
-  // ==========================================================================
-  // CONSTRUCTOR
-  // ==========================================================================
   VisitorModel({
     required this.id,
     required this.nama,
@@ -133,11 +76,7 @@ class VisitorModel {
     List<VisitDestination> destinations = const [],
   }) : destinations = List.of(destinations);
 
-  // ==========================================================================
-  // GETTER UNTUK TAMPILAN
-  // ==========================================================================
-
-  /// Nama utama pengunjung; nama rombongan ditampilkan terpisah pada detail.
+  /// Nama utama. Nama rombongan disimpan terpisah di [additionalVisitorNames].
   String get displayName =>
       nama.trim().isNotEmpty ? nama.trim() : (namaLainnya?.trim() ?? '');
 
@@ -148,13 +87,11 @@ class VisitorModel {
       .toSet()
       .toList();
 
-  /// Alamat/PT atau Keterangan (untuk label dinamis berdasarkan statusKunjungan)
-  /// Jika statusKunjungan = "Lainnya", ini adalah keterangan
-  /// Selain itu, ini adalah alamat perusahaan
+  /// Alamat perusahaan atau keterangan kunjungan.
   String get company =>
       alamatPt?.isNotEmpty == true ? alamatPt! : (keterangan ?? '-');
 
-  /// Info kendaraan: "Motor B 1234 ABC" atau "-"
+  /// Jenis dan nomor kendaraan, atau tanda hubung jika tidak tersedia.
   String get vehicleInfo {
     final List<String> parts = [];
     if (jenisKendaraan?.isNotEmpty == true) parts.add(jenisKendaraan!);
@@ -162,7 +99,7 @@ class VisitorModel {
     return parts.isEmpty ? '-' : parts.join(' ');
   }
 
-  /// Tujuan kunjungan: "Gudang, Kantor Pusat" atau "-"
+  /// Daftar tujuan kunjungan.
   String get destination => destinations.isNotEmpty
       ? destinations
             .map((item) => item.pos)
@@ -170,17 +107,13 @@ class VisitorModel {
             .join(', ')
       : (tujuan.isNotEmpty ? tujuan.join(', ') : '-');
 
-  /// Jumlah pengunjung sebagai teks
   String get jumlahText => jumlahPengunjung?.toString() ?? '1';
 
-  /// Daftar tujuan untuk tampilan.
-  String get tujuanDisplay {
-    return destination;
-  }
-
+  /// Tujuan yang masih menunggu untuk diproses.
   List<VisitDestination> get pendingDestinations =>
       destinations.where((item) => item.isWaiting).toList();
 
+  /// Tujuan berikutnya yang belum selesai.
   VisitDestination? get nextDestination {
     for (final destination in destinations) {
       if (!destination.isComplete) return destination;
@@ -188,13 +121,11 @@ class VisitorModel {
     return null;
   }
 
-  List<VisitDestination> get activeDestinations =>
-      destinations.where((item) => item.isInDestination).toList();
-
   bool get destinationsComplete => destinations.isEmpty
       ? tujuan.isEmpty
       : destinations.every((item) => item.isComplete);
 
+  /// Nama setiap pos beserta status prosesnya.
   String get destinationSummary {
     if (destinations.isEmpty) return destination;
     return destinations
@@ -204,14 +135,8 @@ class VisitorModel {
         .join(', ');
   }
 
-  // ==========================================================================
-  // FACTORY: DARI JSON KE OBJECT
-  // ==========================================================================
-  /// Membuat VisitorModel dari response API (JSON)
-  ///
-  /// ⚠️ MIGRASI: Pastikan nama field sesuai dengan response Python API
+  /// Membaca data pengunjung dari response API, termasuk format tujuan lama.
   factory VisitorModel.fromJson(Map<String, dynamic> json) {
-    // Parse field 'tujuan' - bisa berupa List atau String JSON
     List<dynamic> parsedTujuan = [];
     if (json['tujuan'] != null) {
       if (json['tujuan'] is List) {
@@ -220,7 +145,6 @@ class VisitorModel {
         try {
           parsedTujuan = jsonDecode(json['tujuan'] as String);
         } catch (e) {
-          // Jika gagal parse JSON, jadikan array dengan 1 element
           parsedTujuan = [json['tujuan']];
         }
       }
@@ -279,9 +203,6 @@ class VisitorModel {
     );
   }
 
-  // ==========================================================================
-  // CONVERT KE JSON (untuk kirim ke API)
-  // ==========================================================================
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -316,9 +237,6 @@ class VisitorModel {
     };
   }
 
-  // ==========================================================================
-  // DEBUG: PRINT OBJECT
-  // ==========================================================================
   @override
   String toString() {
     return 'VisitorModel{id: $id, nama: $displayName, status: $status, barcode: $barcode}';

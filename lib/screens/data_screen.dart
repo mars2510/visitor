@@ -1,38 +1,9 @@
-/// =============================================================================
-/// DATA_SCREEN.DART - Halaman Data Pengunjung dengan Filter & Search
-/// =============================================================================
-///
-/// FUNGSI:
-/// - Menampilkan SEMUA pengunjung hari ini (kecuali status "masuk")
-/// - Filter berdasarkan status: All, Area Komplek, Tujuan, Selesai, Tolak
-/// - Search pengunjung berdasarkan nama atau nomor kendaraan
-/// - Auto-refresh setiap 2 detik
-///
-/// FILTER CHIPS:
-/// - All: Semua status (kecuali masuk)
-/// - Area Komplek: STATUS_DALAM_KUNJUNGAN (sudah diterima pos utama)
-/// - Tujuan: STATUS_DALAM_TUJUAN (sudah sampai di pos tujuan)
-/// - Selesai: STATUS_SELESAI (sudah checkout)
-/// - Tolak: STATUS_DATA_DITOLAK atau STATUS_TUJUAN_DITOLAK
-///
-/// FITUR:
-/// - Filter chips dengan count (angka di bawah label)
-/// - FAB untuk toggle search (hanya muncul di filter All)
-/// - Search bar untuk filter nama/kendaraan
-/// - Pos tujuan dapat menyelesaikan tujuan aktif secara manual dari detail.
-///
-/// AUTO-REFRESH:
-/// - Timer 2 detik untuk update data real-time
-/// - Berguna untuk monitoring live
-///
-/// =============================================================================
-library;
-
-// lib/screens/data_screen.dart
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../services/api_service.dart';
 import '../models/visitor_model.dart';
 import '../widgets/visitor_card_home.dart';
@@ -40,49 +11,36 @@ import '../widgets/visitor_detail_dialog.dart';
 import '../widgets/pos_account_menu.dart';
 import '../utils/constants.dart';
 
-// =============================================================================
-// WIDGET UTAMA - DataScreen
-// =============================================================================
 class DataScreen extends StatefulWidget {
   const DataScreen({super.key});
+
   @override
   State<DataScreen> createState() => _DataScreenState();
 }
 
 class _DataScreenState extends State<DataScreen> {
-  // ---------------------------------------------------------------------------
-  // STATE
-  // ---------------------------------------------------------------------------
-  List<VisitorModel> allVisitors = []; // Semua visitor (sebelum filter)
-  List<VisitorModel> filteredVisitors = []; // Visitor setelah filter
+  List<VisitorModel> allVisitors = [];
+  List<VisitorModel> filteredVisitors = [];
   bool loading = true;
-  String selectedFilter =
-      'all'; // Filter aktif: all, dalam_kunjungan, selesai, dalam_tujuan, ditolak
-  Timer? _refreshTimer; // Timer untuk auto-refresh
+  String selectedFilter = 'all';
+  Timer? _refreshTimer;
 
-  // State untuk search
   bool isSearching = false;
   String searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  // Count per status (ditampilkan di filter chips)
-  int countDK = 0; // Dalam Kunjungan (Area Komplek)
-  int countS = 0; // Selesai
-  int countDT = 0; // Dalam Tujuan
-  int countT = 0; // Ditolak (gabungan data_ditolak & tujuan_ditolak)
+  int countDK = 0;
+  int countS = 0;
+  int countDT = 0;
+  int countT = 0;
 
-  // Flag untuk mencegah multiple concurrent loads
   bool _isLoadingData = false;
   String userPos = '';
 
-  // ---------------------------------------------------------------------------
-  // LIFECYCLE
-  // ---------------------------------------------------------------------------
   @override
   void initState() {
     super.initState();
     _loadData();
-    // Setup auto-refresh setiap 5 detik (lebih ringan dari 2 detik)
     _refreshTimer = Timer.periodic(
       const Duration(seconds: 5),
       (_) => _loadData(),
@@ -91,17 +49,12 @@ class _DataScreenState extends State<DataScreen> {
 
   @override
   void dispose() {
-    // Pastikan cancel timer saat widget di-dispose
     _refreshTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  // ---------------------------------------------------------------------------
-  // FUNGSI: Load Data Pengunjung dari API
-  // ---------------------------------------------------------------------------
   Future<void> _loadData() async {
-    // Cegah multiple concurrent loads
     if (_isLoadingData) return;
     _isLoadingData = true;
 
@@ -115,19 +68,17 @@ class _DataScreenState extends State<DataScreen> {
       final raw = await ApiService.getTodayVisitors();
       List<VisitorModel> list = [];
 
-      // Reset counts
       int dk = 0, s = 0, dt = 0, t = 0;
 
-      // Filter dulu visitor yang valid (bukan status masuk)
       List<VisitorModel> validVisitors = [];
       for (var json in raw) {
         final v = VisitorModel.fromJson(json);
+        // Pengunjung berstatus "masuk" ditangani di halaman Home.
         if (v.status != STATUS_MASUK) {
           validVisitors.add(v);
         }
       }
 
-      // Hitung count per status
       for (var v in validVisitors) {
         list.add(v);
         if (v.status == STATUS_DALAM_KUNJUNGAN) {
@@ -149,7 +100,7 @@ class _DataScreenState extends State<DataScreen> {
           countS = s;
           countDT = dt;
           countT = t;
-          _applyFilter(); // Apply filter setelah data di-load
+          _applyFilter();
           loading = false;
         });
       }
@@ -165,10 +116,6 @@ class _DataScreenState extends State<DataScreen> {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // FUNGSI: Apply Filter ke Data
-  // Filter berdasarkan selectedFilter dan searchQuery
-  // ---------------------------------------------------------------------------
   void _applyFilter() {
     List<VisitorModel> result;
 
@@ -198,7 +145,6 @@ class _DataScreenState extends State<DataScreen> {
       result = List.from(allVisitors);
     }
 
-    // Apply search filter jika ada
     if (searchQuery.isNotEmpty) {
       final query = searchQuery.toLowerCase();
       result = result.where((v) {
@@ -211,13 +157,9 @@ class _DataScreenState extends State<DataScreen> {
     filteredVisitors = result;
   }
 
-  // ---------------------------------------------------------------------------
-  // FUNGSI: Set Filter Aktif
-  // ---------------------------------------------------------------------------
   void _setFilter(String filter) {
     setState(() {
       selectedFilter = filter;
-      // Reset search saat ganti filter (kecuali ke All)
       if (filter != 'all') {
         isSearching = false;
         searchQuery = '';
@@ -227,9 +169,6 @@ class _DataScreenState extends State<DataScreen> {
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // FUNGSI: Handle Search Query Change
-  // ---------------------------------------------------------------------------
   void _onSearchChanged(String value) {
     setState(() {
       searchQuery = value;
@@ -237,9 +176,6 @@ class _DataScreenState extends State<DataScreen> {
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // FUNGSI: Toggle Search Mode
-  // ---------------------------------------------------------------------------
   void _toggleSearch() {
     setState(() {
       isSearching = !isSearching;
@@ -251,9 +187,6 @@ class _DataScreenState extends State<DataScreen> {
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // BUILD UI
-  // ---------------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
     final today = DateFormat(
@@ -270,13 +203,11 @@ class _DataScreenState extends State<DataScreen> {
       ),
       body: Column(
         children: [
-          // Tanggal + Filter Chips dengan angka
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             color: Colors.grey[100],
             child: Column(
               children: [
-                // Tanggal di pojok kanan atas
                 Align(
                   alignment: Alignment.centerRight,
                   child: Text(
@@ -289,7 +220,6 @@ class _DataScreenState extends State<DataScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Filter Chips dengan angka (urutan: All - Area Komplek - Tujuan - Selesai - Tolak)
                 Row(
                   children: [
                     _buildFilterChipWithCount(
@@ -334,7 +264,6 @@ class _DataScreenState extends State<DataScreen> {
 
           const Divider(height: 1),
 
-          // Search bar (hanya muncul saat isSearching dan filter = all)
           if (isSearching && selectedFilter == 'all')
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -361,7 +290,6 @@ class _DataScreenState extends State<DataScreen> {
               ),
             ),
 
-          // List
           Expanded(
             child: loading
                 ? const Center(child: CircularProgressIndicator())
@@ -387,7 +315,6 @@ class _DataScreenState extends State<DataScreen> {
           ),
         ],
       ),
-      // FAB untuk search (hanya tampil saat filter = all dan tidak sedang searching)
       floatingActionButton: (selectedFilter == 'all' && !isSearching)
           ? FloatingActionButton(
               backgroundColor: primaryColor,
@@ -405,7 +332,6 @@ class _DataScreenState extends State<DataScreen> {
     Color color,
   ) {
     final isSelected = selectedFilter == value;
-    // Warna muda saat tidak dipilih, pekat saat dipilih
     final bgColor = isSelected ? color : color.withValues(alpha: 0.2);
     final textColor = isSelected ? Colors.white : color;
     final borderColor = color.withValues(alpha: 0.5);

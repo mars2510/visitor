@@ -1,53 +1,24 @@
-/// =============================================================================
-/// HOME_SCREEN.DART - Halaman Utama dengan Bottom Navigation
-/// =============================================================================
-///
-/// FUNGSI:
-/// - Container utama yang menampung 3 halaman dalam bottom navigation:
-///   1. Home (HomeContent) - Daftar pengunjung yang perlu diproses
-///   2. Scan (ScanScreen) - Scanner barcode untuk validasi
-///   3. Data (DataScreen) - Semua data pengunjung hari ini dengan filter
-///
-/// STRUKTUR:
-/// - StatefulWidget dengan index untuk track halaman aktif
-/// - BottomNavigationBar untuk navigasi antar halaman
-/// - Default dibuka di halaman Scan (index = 1)
-///
-/// HALAMAN:
-/// - Index 0: HomeContent - Tampilkan visitor yang belum diproses
-/// - Index 1: ScanScreen - Scanner barcode + popup detail
-/// - Index 2: DataScreen - Data lengkap dengan filter & search
-///
-/// =============================================================================
-library;
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/visitor_model.dart';
 import '../services/api_service.dart';
 import '../services/visitor_notification_tracker.dart';
-import 'scan_screen.dart';
+import '../utils/constants.dart';
 import 'data_screen.dart';
 import 'home_content.dart';
-import '../utils/constants.dart';
+import 'scan_screen.dart';
 
-// =============================================================================
-// WIDGET UTAMA - HomeScreen (Container Bottom Navigation)
-// =============================================================================
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  // ---------------------------------------------------------------------------
-  // STATE
-  // ---------------------------------------------------------------------------
-  // Index halaman aktif (0=Home, 1=Scan, 2=Data)
-  // Default = 1 (Scan) karena ini halaman utama untuk operator
   int _selectedIndex = 1;
   final VisitorNotificationTracker _notificationTracker =
       VisitorNotificationTracker();
@@ -57,14 +28,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String userPos = '';
   String userRole = 'utama';
 
-  // ---------------------------------------------------------------------------
-  // DAFTAR HALAMAN
-  // Static const karena tidak berubah-ubah
-  // ---------------------------------------------------------------------------
   static const List<Widget> _pages = [
-    HomeContent(), // Daftar visitor yang perlu diproses oleh pos ini
-    ScanScreen(), // Scanner barcode untuk validasi visitor
-    DataScreen(), // Semua data pengunjung dengan filter & search
+    HomeContent(),
+    ScanScreen(),
+    DataScreen(),
   ];
 
   @override
@@ -148,36 +115,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // HANDLER: Ganti halaman saat tab di-tap
-  // ---------------------------------------------------------------------------
   void _onItemTapped(int index) {
     setState(() => _selectedIndex = index);
   }
 
-  // ---------------------------------------------------------------------------
-  // BUILD UI
-  // ---------------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Body menampilkan halaman sesuai index yang dipilih
       body: _pages[_selectedIndex],
-
-      // Bottom Navigation Bar
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
-        selectedItemColor: primaryColor, // Warna tab aktif dari constants.dart
+        selectedItemColor: primaryColor,
         items: const [
-          // Tab Home - Daftar visitor yang perlu diproses
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          // Tab Scan - Scanner barcode
           BottomNavigationBarItem(
             icon: Icon(Icons.qr_code_scanner),
             label: 'Scan',
           ),
-          // Tab Data - Semua data pengunjung
           BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Data'),
         ],
       ),

@@ -8,15 +8,11 @@ class ApiService {
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const _productionBaseUrl =
       'https://smart-visitor-api-production.up.railway.app/api/v1';
-  static String _baseUrl = normalizeBaseUrl(
+  static final String _baseUrl = normalizeBaseUrl(
     _configuredBaseUrl.isNotEmpty ? _configuredBaseUrl : _productionBaseUrl,
   );
 
   static String get baseUrl => _baseUrl;
-
-  static void setBaseUrl(String url) {
-    _baseUrl = normalizeBaseUrl(url);
-  }
 
   static String normalizeBaseUrl(String url) {
     final trimmed = url.trim().replaceAll(RegExp(r'/+$'), '');

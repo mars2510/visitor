@@ -1,37 +1,8 @@
-/// =============================================================================
-/// SCAN_SCREEN.DART - Halaman Scanner Barcode
-/// =============================================================================
-///
-/// FUNGSI:
-/// - Scan QR Code / Barcode pengunjung menggunakan kamera
-/// - Support web mode dengan input manual
-/// - Validasi barcode (harus diawali "BC")
-/// - Fetch data pengunjung dari API
-/// - Tampilkan popup detail (ScanDetailDialog) untuk aksi terima/tolak
-///
-/// FITUR:
-/// - Mobile: Scan QR menggunakan MobileScanner
-/// - Web: Input barcode manual (kamera tidak tersedia)
-/// - Validasi tujuan untuk pos tujuan (userB/userC)
-/// - Auto-restart scanner setelah dialog ditutup
-///
-/// LOGIKA VALIDASI TUJUAN:
-/// - Jika user adalah pos tujuan (bukan utama), cek apakah tujuan visitor
-///   sesuai dengan pos user yang login
-/// - Jika tidak sesuai, tampilkan error dan tidak boleh proses
-///
-/// LIBRARY:
-/// - mobile_scanner: Untuk scan QR di mobile
-/// - shared_preferences: Untuk ambil data user yang login
-///
-/// =============================================================================
-library;
-
-// lib/screens/scan_screen.dart
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../services/api_service.dart';
 import '../models/visit_destination.dart';
 import '../models/visitor_model.dart';
@@ -41,9 +12,6 @@ import '../widgets/wrong_destination_dialog.dart';
 import '../widgets/reenter_destination_dialog.dart';
 import '../utils/constants.dart';
 
-// =============================================================================
-// WIDGET UTAMA - ScanScreen
-// =============================================================================
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});
 
@@ -61,10 +29,15 @@ class _ScanScreenState extends State<ScanScreen> {
   void initState() {
     super.initState();
     _loadUser();
-    // Hanya init controller kalau bukan web
     if (!kIsWeb) {
       controller = MobileScannerController();
     }
+  }
+
+  @override
+  void dispose() {
+    if (!kIsWeb) controller.dispose();
+    super.dispose();
   }
 
   Future<void> _testConnection() async {
@@ -91,7 +64,6 @@ class _ScanScreenState extends State<ScanScreen> {
       userRole = prefs.getString('user_role') ?? 'utama';
     });
 
-    // Test API connection dan set fallback jika diperlukan
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _testConnection();
     });
@@ -141,7 +113,6 @@ class _ScanScreenState extends State<ScanScreen> {
     return Stack(
       children: [
         if (!kIsWeb) MobileScanner(controller: controller, onDetect: _onDetect),
-        // Scan frame
         Center(
           child: Container(
             width: 250,
@@ -152,7 +123,6 @@ class _ScanScreenState extends State<ScanScreen> {
             ),
           ),
         ),
-        // Info text
         Positioned(
           bottom: 40,
           left: 20,
@@ -241,24 +211,12 @@ class _ScanScreenState extends State<ScanScreen> {
 
   Future<void> _onDetect(BarcodeCapture capture) async {
     if (processing) return;
-    // Pastikan ada barcode yang ter-detect
     if (capture.barcodes.isEmpty) return;
-
-    debugPrint('DEBUG: _onDetect called');
-    if (processing) {
-      debugPrint('DEBUG: Already processing, return');
-      return;
-    }
-    if (capture.barcodes.isEmpty) {
-      debugPrint('DEBUG: No barcode detected');
-      return;
-    }
 
     processing = true;
     try {
       if (!kIsWeb) {
         await controller.stop();
-        debugPrint('DEBUG: MobileScanner stopped');
       }
     } catch (e) {
       debugPrint('Error stopping scanner: $e');
@@ -267,9 +225,8 @@ class _ScanScreenState extends State<ScanScreen> {
     try {
       final Barcode first = capture.barcodes.first;
       final code = (first.rawValue ?? '').trim();
-      debugPrint('DEBUG: Barcode rawValue = "$code"');
       String barcode = code;
-      // Jika hasil scan multi-line, cari baris yang mengandung 'Barcode:'
+      // QR bisa berisi beberapa baris; ambil kode dari baris "Barcode:".
       if (!barcode.toUpperCase().startsWith('BC')) {
         final lines = code.split(RegExp(r'\r?\n'));
         final found = lines.firstWhere(
@@ -278,12 +235,10 @@ class _ScanScreenState extends State<ScanScreen> {
         );
         if (found.isNotEmpty) {
           barcode = found.split(':').last.trim();
-          debugPrint('DEBUG: Barcode extracted from multi-line = "$barcode"');
         }
       }
       if (barcode.isEmpty) {
         if (mounted) {
-          debugPrint('DEBUG: Barcode tidak valid: "$code"');
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Barcode tidak boleh kosong')),
           );
@@ -297,16 +252,12 @@ class _ScanScreenState extends State<ScanScreen> {
       }
 
       final res = await ApiService.getVisitor(barcode);
-      debugPrint('DEBUG: getVisitor response = $res');
       if (!mounted) {
         processing = false;
         return;
       }
 
       if (res['status'] != 'success' || res['data'] == null) {
-        debugPrint(
-          'DEBUG: API returned status=${res['status']}, data=${res['data']}',
-        );
         if (mounted) {
           final message =
               res['message']?.toString() ?? 'Pengunjung tidak ditemukan';
@@ -457,14 +408,10 @@ class _ScanScreenState extends State<ScanScreen> {
         }
 
         if (!mounted) {
-          debugPrint('DEBUG: Widget not mounted, abort show dialog');
           processing = false;
           return;
         }
 
-        debugPrint(
-          'DEBUG: About to show ScanDetailDialog for ${visitor.barcode}',
-        );
         ScanDetailDialog.show(
           context,
           visitor,
@@ -472,7 +419,6 @@ class _ScanScreenState extends State<ScanScreen> {
           userPos,
           destination: destination,
           onSuccess: () async {
-            debugPrint('DEBUG: ScanDetailDialog onSuccess called');
             processing = false;
             await Future.delayed(const Duration(milliseconds: 500));
             try {

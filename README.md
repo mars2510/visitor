@@ -50,3 +50,8 @@ admin pada halaman **Deteksi Anomali**.
 
 Fitur ini memerlukan API Railway yang mendukung endpoint pemeriksaan anomali
 dan aksi `checkin_anomaly_main`.
+
+## Panduan struktur kode
+
+Untuk mengenal folder proyek, alur aplikasi, dan fungsi setiap file Dart, baca
+[Panduan Struktur Proyek](docs/PANDUAN_PROYEK.md).
