@@ -26,6 +26,7 @@ library;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 import '../utils/constants.dart';
@@ -49,6 +50,13 @@ class _LoginScreenState extends State<LoginScreen> {
   String error = ''; // Pesan error untuk ditampilkan
   bool loading = false; // Status loading saat proses login
   bool _obscureText = true; // Sandi awal disembunyikan
+  late final Future<PackageInfo> _packageInfo;
+
+  @override
+  void initState() {
+    super.initState();
+    _packageInfo = PackageInfo.fromPlatform();
+  }
 
   // ---------------------------------------------------------------------------
   // FUNGSI: Proses Login
@@ -126,75 +134,101 @@ class _LoginScreenState extends State<LoginScreen> {
       // Background menggunakan primaryColor dari constants.dart
       backgroundColor: primaryColor,
       body: Center(
-        child: Card(
-          margin: const EdgeInsets.all(32),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Judul halaman
-                const Text(
-                  'LOGIN POS',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: primaryColor,
-                  ),
-                ),
-                const SizedBox(height: 30),
-
-                // Input Username
-                TextField(
-                  controller: userCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Username',
-                    filled: true,
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Input Password (obscured)
-                TextField(
-                  controller: passCtrl,
-                  obscureText: _obscureText,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    filled: true,
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureText ? Icons.visibility_off : Icons.visibility,
-                        color: Colors.grey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Card(
+              margin: const EdgeInsets.all(32),
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Judul halaman
+                    const Text(
+                      'LOGIN POS',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: primaryColor,
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _obscureText = !_obscureText;
-                        });
-                      },
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
+                    const SizedBox(height: 30),
 
-                // Tampilkan pesan error jika ada
-                if (error.isNotEmpty)
-                  Text(error, style: const TextStyle(color: Colors.red)),
-                const SizedBox(height: 20),
+                    // Input Username
+                    TextField(
+                      controller: userCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Username',
+                        filled: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
 
-                // Tombol Login
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: loading ? null : _login, // Disable saat loading
-                    child: loading
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text('LOGIN', style: TextStyle(fontSize: 18)),
-                  ),
+                    // Input Password (obscured)
+                    TextField(
+                      controller: passCtrl,
+                      obscureText: _obscureText,
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        filled: true,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureText
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            color: Colors.grey,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _obscureText = !_obscureText;
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Tampilkan pesan error jika ada
+                    if (error.isNotEmpty)
+                      Text(error, style: const TextStyle(color: Colors.red)),
+                    const SizedBox(height: 20),
+
+                    // Tombol Login
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: loading ? null : _login,
+                        child: loading
+                            ? const CircularProgressIndicator(
+                                color: Colors.white,
+                              )
+                            : const Text(
+                                'LOGIN',
+                                style: TextStyle(fontSize: 18),
+                              ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
+            FutureBuilder<PackageInfo>(
+              future: _packageInfo,
+              builder: (context, snapshot) {
+                final version = snapshot.data?.version;
+                return Text(
+                  snapshot.hasError
+                      ? 'Versi aplikasi tidak tersedia'
+                      : version == null
+                      ? 'Memuat versi aplikasi...'
+                      : 'Versi aplikasi $version',
+                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
