@@ -17,6 +17,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Pasang Shorebird
         uses: shorebirdtech/setup-shorebird@v1
@@ -24,6 +25,25 @@ jobs:
           cache: true
 
       - name: Kirim Update ke HP Pengguna
-        run: shorebird patch android --release-version=latest --allow-native-diffs
+        run: |
+          log_file="$RUNNER_TEMP/shorebird-patch.log"
+          for attempt in 1 2 3; do
+            set +e
+            shorebird patch android --release-version=latest --allow-native-diffs 2>&1 | tee "$log_file"
+            status=${PIPESTATUS[0]}
+            set -e
+
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+
+            if ! grep -q 'Received status code 429 from server: Too Many Requests' "$log_file" || [ "$attempt" -eq 3 ]; then
+              exit "$status"
+            fi
+
+            delay=$((attempt * 30))
+            echo "Maven Central rate limited dependency resolution; retrying in ${delay}s."
+            sleep "$delay"
+          done
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
