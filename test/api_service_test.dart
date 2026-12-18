@@ -3,10 +3,10 @@ import 'package:visitor_tracker/models/visitor_model.dart';
 import 'package:visitor_tracker/services/api_service.dart';
 
 void main() {
-  test('uses the Railway API by default', () {
+  test('uses the Azure API by default', () {
     expect(
       ApiService.baseUrl,
-      'https://smart-visitor-api-production.up.railway.app/api/v1',
+      'https://smartvisitor-a7ezhgamgqe4g5gd.indonesiacentral-01.azurewebsites.net/api/v1',
     );
   });
 

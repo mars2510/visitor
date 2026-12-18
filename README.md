@@ -6,9 +6,9 @@ the `web` project. It no longer calls the legacy PHP/MySQL endpoints in
 
 ## API
 
-The app uses the Railway API by default:
+The app uses the Azure API by default:
 
-`https://smart-visitor-api-production.up.railway.app/api/v1`
+`https://smartvisitor-a7ezhgamgqe4g5gd.indonesiacentral-01.azurewebsites.net/api/v1`
 
 To use a local FastAPI server for development, override `API_BASE_URL` with a
 reachable URL ending in `/api/v1`. For example:
@@ -77,7 +77,7 @@ mengizinkan pengunjung masuk, security wajib mengisi catatan teguran/arahan.
 Catatan dan kunjungan tersebut menunggu persetujuan admin pada halaman
 **Deteksi Anomali**.
 
-Fitur ini memerlukan API Railway yang mendukung endpoint pemeriksaan anomali
+Fitur ini memerlukan API Azure yang mendukung endpoint pemeriksaan anomali
 dan aksi `checkin_anomaly_main`. Aplikasi membaca data anomali dari respons
 berformat `data`, `anomali`, atau `anomaly`; kegagalan pemeriksaan ditampilkan
 sebagai pesan di aplikasi.

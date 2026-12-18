@@ -2,11 +2,11 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Flutter (Railway Production)",
+      "name": "Flutter (Azure Production)",
       "request": "launch",
       "type": "dart",
       "toolArgs": [
-        "--dart-define=API_BASE_URL=https://smart-visitor-api-production.up.railway.app/api/v1"
+        "--dart-define=API_BASE_URL=https://smartvisitor-a7ezhgamgqe4g5gd.indonesiacentral-01.azurewebsites.net/api/v1"
       ]
     },
     {

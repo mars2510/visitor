@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ApiService {
   static const _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const _productionBaseUrl =
-      'https://smart-visitor-api-production.up.railway.app/api/v1';
+      'https://smartvisitor-a7ezhgamgqe4g5gd.indonesiacentral-01.azurewebsites.net/api/v1';
   static final String _baseUrl = normalizeBaseUrl(
     _configuredBaseUrl.isNotEmpty ? _configuredBaseUrl : _productionBaseUrl,
   );
