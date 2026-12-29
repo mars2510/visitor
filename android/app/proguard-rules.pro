@@ -4,7 +4,7 @@
 -keep class com.google.android.gms.** { *; }
 
 # Flutter's deferred-component integration is unused by this app.
--dontwarn com.google.play.core.**
+-dontwarn com.google.android.play.core.**
 
 # ML Kit / Barcode Scanner (umum di mobile_scanner & QR plugin)
 -keep class com.google.mlkit.** { *; }
