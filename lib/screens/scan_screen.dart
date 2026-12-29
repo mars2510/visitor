@@ -120,6 +120,15 @@ class _ScanScreenState extends State<ScanScreen> {
               debugPrint('Scanner detection error: $error\n$stackTrace');
             },
             errorBuilder: (context, error) {
+              final details = error.errorDetails;
+              final detailLines = [
+                if (details?.message case final String message
+                    when message.isNotEmpty)
+                  message,
+                if (details?.code case final String code when code.isNotEmpty)
+                  'Kode: $code',
+                if (details?.details case final Object value) 'Detail: $value',
+              ];
               final message =
                   error.errorCode == MobileScannerErrorCode.permissionDenied
                   ? 'Izin kamera ditolak. Aktifkan izin kamera untuk aplikasi ini.'
@@ -139,7 +148,7 @@ class _ScanScreenState extends State<ScanScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          message,
+                          [message, ...detailLines].join('\n'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.white),
                         ),
