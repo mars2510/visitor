@@ -112,7 +112,44 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget _buildMobileScanner() {
     return Stack(
       children: [
-        if (!kIsWeb) MobileScanner(controller: controller, onDetect: _onDetect),
+        if (!kIsWeb)
+          MobileScanner(
+            controller: controller,
+            onDetect: _onDetect,
+            onDetectError: (error, stackTrace) {
+              debugPrint('Scanner detection error: $error\n$stackTrace');
+            },
+            errorBuilder: (context, error) {
+              final message =
+                  error.errorCode == MobileScannerErrorCode.permissionDenied
+                  ? 'Izin kamera ditolak. Aktifkan izin kamera untuk aplikasi ini.'
+                  : 'Kamera gagal dibuka (${error.errorCode.name}).';
+              return ColoredBox(
+                color: Colors.black,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          color: Colors.white,
+                          size: 40,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          message,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         Center(
           child: Container(
             width: 250,
